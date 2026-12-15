@@ -1,0 +1,19 @@
+(()=>{
+const qs=window.quizQuestions||[]; if(!qs.length)return;
+const $=id=>document.getElementById(id); const state={index:0,answers:{},checked:{},filter:'all',mode:'choice',order:'all'};
+const lesson=$('quizLesson'); [...new Set(qs.map(q=>q.lesson))].forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=`บทที่ ${String(n).padStart(2,'0')} · ${qs.find(q=>q.lesson===n).topic}`;lesson.append(o)});
+function list(){return qs.filter(q=>(state.filter==='all'||String(q.lesson)===state.filter)&&(state.order==='all'||(state.order==='unanswered'&&!Object.prototype.hasOwnProperty.call(state.checked,q.id))||(state.order==='wrong'&&state.checked[q.id]===false)));}
+function current(){const a=list();if(!a.length)return null;state.index=Math.max(0,Math.min(state.index,a.length-1));return a[state.index];}
+function render(){const q=current(),a=list();if(!q){$('questionText').textContent='ไม่มีข้อที่ตรงกับตัวกรอง';$('answerArea').innerHTML='';$('questionTopic').textContent='';$('questionNumber').textContent='';$('feedback').textContent='';return;}
+$('quizProgressText').textContent=`ข้อ ${state.index+1} / ${a.length}`;$('quizProgressBar').style.width=`${(Object.keys(state.checked).length/qs.length)*100}%`;$('quizScore').textContent=`คะแนน ${Object.values(state.checked).filter(Boolean).length}`;$('answeredCount').textContent=`ตอบแล้ว ${Object.keys(state.checked).length} / ${qs.length} ข้อ`;
+$('questionTopic').textContent=`บทที่ ${q.lesson} · ${q.topic}`;$('questionNumber').textContent=`QUESTION ${String(q.id).padStart(3,'0')}`;$('questionText').textContent=q.question;
+const saved=state.answers[q.id]||'';
+if(state.mode==='choice'){$('answerArea').innerHTML=q.options.map((o,i)=>`<label class="answer-option"><input type="radio" name="quizAnswer" value="${i}" ${saved===o?'checked':''}><span class="option-letter">${'กขคง'[i]}</span><span>${o}</span></label>`).join('');}
+else{$('answerArea').innerHTML=`<label class="typed-answer-label" for="typedAnswer">พิมพ์คำตอบของคุณ</label><input id="typedAnswer" class="typed-answer" type="text" placeholder="พิมพ์คำตอบที่นี่..." value="${String(saved).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">`;}
+$('feedback').textContent=state.checked[q.id]===true?'✓ ตอบถูกต้อง':state.checked[q.id]===false?`✗ คำตอบที่ถูกคือ: ${q.answer}`:'';$('feedback').className='feedback '+(state.checked[q.id]===true?'correct':state.checked[q.id]===false?'incorrect':'');
+$('checkAnswer').disabled=!!state.checked[q.id];}
+function check(){const q=current();if(!q)return;let val;if(state.mode==='choice'){const el=document.querySelector('input[name="quizAnswer"]:checked');if(!el){$('feedback').textContent='กรุณาเลือกคำตอบก่อน';$('feedback').className='feedback incorrect';return;}val=q.options[Number(el.value)];}else{val=$('typedAnswer').value.trim();if(!val){$('feedback').textContent='กรุณาพิมพ์คำตอบก่อน';$('feedback').className='feedback incorrect';return;}}
+state.answers[q.id]=val;const norm=x=>String(x).toLowerCase().replace(/[\s.,()\-]/g,'');const correct=norm(val)===norm(q.answer)||q.keywords.some(k=>norm(val).includes(norm(k)));state.checked[q.id]=correct;render();}
+$('checkAnswer').addEventListener('click',check);$('nextQuestion').addEventListener('click',()=>{state.index++;if(state.index>=list().length)state.index=0;render()});$('prevQuestion').addEventListener('click',()=>{state.index=Math.max(0,state.index-1);render()});$('randomQuestion').addEventListener('click',()=>{state.index=Math.floor(Math.random()*Math.max(1,list().length));render()});
+lesson.addEventListener('change',e=>{state.filter=e.target.value;state.index=0;render()});$('answerMode').addEventListener('change',e=>{state.mode=e.target.value;render()});$('questionOrder').addEventListener('change',e=>{state.order=e.target.value;state.index=0;render()});render();
+})();
